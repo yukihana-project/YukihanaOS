@@ -80,7 +80,7 @@ jobs:
       - name: ⚙️ Install Cosmos packages
         run: cosmos install -y
         env:
-          GITHUB_TOKEN: {{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: 🔍 Initialize CodeQL
         uses: github/codeql-action/init@v4.39.5
