@@ -15,7 +15,7 @@ public enum FsAccessMode
 
 // Checks VFS mode bits and owner. When the VFS gives no usable mode, writes fall back to the capability check
 // and reads and execute are allowed, as they were before this check existed
-public static class FsPermissions
+public static class FsAccessService
 {
     // Filesystems whose drivers report a mode they do not store. Their chmod is ignored, so their modes are not trusted.
     // shortcut: FAT is the only one, drop it from this list once ext2 is mounted as root and stat/chmod behave on it
@@ -52,9 +52,22 @@ public static class FsPermissions
     {
         SecurityContext context = Kernel.SecurityManager.Current;
 
+        if (!IsConfined(path))
+        {
+            return false;
+        }
+
+        if (context.Sandbox is not null)
+        {
+            if (access == FsAccessMode.Write && !context.Sandbox.Ceiling.Contains(Capability.WriteFilesystem))
+            {
+                return false;
+            }
+        }
+
         if (!VfsManager.TryStat(path, out VfsStat stat) || !HasUsableMode(stat) || !StoresPermissions(path))
         {
-            return access != FsAccessMode.Write || context.HasCapability(Capability.WriteFilesystem);
+            return access != FsAccessMode.Write || CapabilityService.Has(Capability.WriteFilesystem);
         }
 
         if (context.IsRoot)
@@ -81,6 +94,11 @@ public static class FsPermissions
 
         return (stat.Mode & other) != 0;
     }
+
+    // The owner may change the mode, anyone else needs the capability
+    public static bool CanChangeMode(VfsStat stat)
+        => stat.Uid == Kernel.SecurityManager.Current.EffectiveUser.Value ||
+           CapabilityService.Has(Capability.ChangeMode);
 
     // A node that was just created or recreated belongs to the caller
     public static void AssignCallerOwner(string path, bool isDirectory)
@@ -114,5 +132,25 @@ public static class FsPermissions
             using IVfsFileHandle handle = file!;
             handle.TrySetAttr(SetAttrFlags.Uid | SetAttrFlags.Gid, in owner);
         }
+    }
+
+    public static bool IsConfined(string path)
+    {
+        SecurityContext context = Kernel.SecurityManager.Current;
+        Sandbox? sandbox = context.Sandbox;
+
+        if (sandbox is null)
+        {
+            return true;
+        }
+
+        if (path.Split('/').Any(p => p is "." or ".."))
+        {
+            return false;
+        }
+
+        return sandbox.Root == "/" || path == sandbox.Root
+                                   || path.StartsWith(sandbox.Root + "/", StringComparison.Ordinal);
+
     }
 }

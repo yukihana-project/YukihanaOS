@@ -67,7 +67,7 @@ public sealed class ShellCommandDispatcher(ShellCommandRegistry registry)
         Capability required = command.RequiredCapabilities;
 
         if (required != Capability.None &&
-            !Kernel.SecurityManager.Current.HasAllCapabilities(required))
+            !CapabilityService.HasAll(required))
         {
             return new ShellCommandResult.PermissionDenied(
                 $"{line.Command}: permission denied");
