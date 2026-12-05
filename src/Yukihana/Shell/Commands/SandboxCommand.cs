@@ -154,7 +154,7 @@ public class SandboxCommand(ShellCommandRegistry registry) : IShellCommand
 
         SecurityContext current = Kernel.SecurityManager.Current;
 
-        var sandbox = new Sandbox(Name: name ?? "unnamed", Root: root, Ceiling: capabilitySet);
+        var sandbox = new Sandbox(Name: name ?? "unnamed", Root: physicalRoot, Ceiling: capabilitySet);
 
         if (current.Sandbox is not null)
         {
