@@ -42,7 +42,7 @@ jobs:
 
   analyze-csharp:
     name: Analyze (C#)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     if: github.event_name != 'pull_request'
 
@@ -79,6 +79,8 @@ jobs:
 
       - name: ⚙️ Install Cosmos packages
         run: cosmos install -y
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: 🔍 Initialize CodeQL
         uses: github/codeql-action/init@v4.39.5
@@ -86,6 +88,7 @@ jobs:
           languages: csharp
           build-mode: manual
           queries: security-and-quality
+          config-file: ./.github/codeql/codeql-config.yml
 
       - name: 🛠 Build YKConfig
         working-directory: src/Yukihana.BuildConfig

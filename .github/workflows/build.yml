@@ -66,6 +66,8 @@ jobs:
 
       - name: ⚙️ Install Cosmos packages & dependencies
         run: cosmos install -y
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: 🛠 Build YKConfig
         working-directory: src/Yukihana.BuildConfig
