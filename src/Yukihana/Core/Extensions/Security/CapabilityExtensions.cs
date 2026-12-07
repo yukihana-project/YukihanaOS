@@ -35,6 +35,7 @@ public static class CapabilityExtensions
                 "users" => Capability.ManageUsers,
                 "write" => Capability.WriteFilesystem,
                 "all" => Capability.All,
+                "none" => Capability.None,
                 _ => throw new ArgumentException($"Unknown capability: {name}", nameof(name)),
             };
         }
