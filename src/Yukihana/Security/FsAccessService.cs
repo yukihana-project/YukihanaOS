@@ -24,7 +24,9 @@ public static class FsAccessService
     // A mode without file-type bits means the filesystem reported no usable mode
     public static bool HasUsableMode(VfsStat stat) => (stat.Mode & VfsMode.FileTypeMask) != 0;
 
-    public static string FilesystemOf(string path)
+    public static string FilesystemOf(string path) => MountOf(path)?.Name ?? "unknown";
+
+    private static VfsMount? MountOf(string path)
     {
         VfsMount? found = null;
 
@@ -39,7 +41,7 @@ public static class FsAccessService
             }
         }
 
-        return found?.Name ?? "unknown";
+        return found;
     }
 
     public static bool StoresPermissions(string path)
@@ -149,8 +151,84 @@ public static class FsAccessService
             return false;
         }
 
-        return sandbox.Root == "/" || path == sandbox.Root
-                                   || path.StartsWith(sandbox.Root + "/", StringComparison.Ordinal);
+        // Compare where the paths really lead, as the VFS follows symlinks when it opens them
+        if (!TryFollowLinks(sandbox.Root, out string root) || !TryFollowLinks(path, out string target))
+        {
+            return false;
+        }
 
+        return root == "/" || target == root || target.StartsWith(root + "/", StringComparison.Ordinal);
+    }
+
+    // Replaces every symlink in the path with its target, the same way VfsManager resolves it.
+    // Components that do not exist yet are kept as written. Fails if the links cannot be followed
+    private static bool TryFollowLinks(string path, out string resolved)
+    {
+        // Matches the depth limit of VfsManager
+        const int maxLinks = 8;
+        resolved = path;
+
+        for (int links = 0; links <= maxLinks; links++)
+        {
+            VfsMount? mount = MountOf(resolved);
+
+            if (mount is null)
+            {
+                return true;
+            }
+
+            string walked = mount.MountPoint.TrimEnd('/');
+            string[] parts = resolved[walked.Length..].Split('/', StringSplitOptions.RemoveEmptyEntries);
+            IVfsInode current = mount.Superblock.Root;
+            string? next = null;
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (parts[i] == ".")
+                {
+                    continue;
+                }
+
+                // A link target may contain "..", which VfsManager refuses to resolve
+                if (parts[i] == "..")
+                {
+                    return false;
+                }
+
+                if (!current.InodeOperations.Lookup(current, parts[i], out IVfsInode? child))
+                {
+                    break;
+                }
+
+                if (child.InodeOperations.GetAttr(child, out VfsStat stat) && stat.IsSymbolicLink)
+                {
+                    if (!child.InodeOperations.TryReadLink(child, out string? link) || link is null)
+                    {
+                        return false;
+                    }
+
+                    next = link.StartsWith('/') ? link : $"{walked}/{link}";
+
+                    if (i + 1 < parts.Length)
+                    {
+                        next = $"{next.TrimEnd('/')}/{string.Join('/', parts[(i + 1)..])}";
+                    }
+
+                    break;
+                }
+
+                current = child;
+                walked = $"{walked}/{parts[i]}";
+            }
+
+            if (next is null)
+            {
+                return true;
+            }
+
+            resolved = next;
+        }
+
+        return false;
     }
 }
