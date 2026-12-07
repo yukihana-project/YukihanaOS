@@ -24,6 +24,12 @@ public sealed class RmCommand : IShellCommand
         }
 
         string target = context.Arguments[0];
+
+        if (context.Session.ResolveVirtual(target) == "/")
+        {
+            return new ShellCommandResult.PermissionDenied($"rm: {target}: permission denied");
+        }
+
         string path = context.Session.ResolvePath(target);
 
         if (!VfsManager.TryStat(path, out VfsStat stat))
@@ -36,7 +42,7 @@ public sealed class RmCommand : IShellCommand
             return new ShellCommandResult.Error($"rm: {target}: is a directory, use rmdir");
         }
 
-        if (!FsPermissions.Allows(ShellSession.Parent(path), FsAccessMode.Write))
+        if (!FsAccessService.Allows(ShellSession.Parent(path), FsAccessMode.Write))
         {
             return new ShellCommandResult.PermissionDenied($"rm: {target}: permission denied");
         }

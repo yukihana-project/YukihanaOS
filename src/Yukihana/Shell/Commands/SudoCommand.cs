@@ -9,8 +9,6 @@ namespace Yukihana.Shell.Commands;
 
 public sealed class SudoCommand(ShellCommandRegistry registry) : IShellCommand
 {
-    private const string SudoersGroup = "wheel";
-
     public string Name => "sudo";
     public IReadOnlyList<string> Aliases => [];
     public string Summary => "Run one command as root";
@@ -27,7 +25,12 @@ public sealed class SudoCommand(ShellCommandRegistry registry) : IShellCommand
 
         SecurityContext current = Kernel.SecurityManager.Current;
 
-        if (current.RealUser != UserId.Root)
+        if (!AccountAccessService.CanElevate())
+        {
+            return new ShellCommandResult.PermissionDenied("sudo: permission denied");
+        }
+
+        if (!AccountAccessService.IsRealRoot())
         {
             ShellCommandResult? denied = CheckInvoker(current);
 
@@ -56,11 +59,8 @@ public sealed class SudoCommand(ShellCommandRegistry registry) : IShellCommand
     private static ShellCommandResult? CheckInvoker(SecurityContext current)
     {
         User? invoker = UserManager.GetUser(current.RealUser);
-        Group? sudoers = GroupManager.GetGroup(SudoersGroup);
 
-        if (invoker is null ||
-            sudoers is null ||
-            (invoker.PrimaryGroup != sudoers.Id && !invoker.SupplementaryGroups.Contains(sudoers.Id)))
+        if (invoker is null || !AccountAccessService.IsSudoer(invoker))
         {
             return new ShellCommandResult.PermissionDenied($"sudo: {invoker?.Name ?? "unknown user"} is not in the sudoers group");
         }

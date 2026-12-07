@@ -1,6 +1,8 @@
 // Yukihana OS 2026 Yukihana OS Contributors
 // Licensed under the Apache License, Version 2.0. See LICENSE for details.
 
+using Yukihana.Security;
+
 namespace Yukihana.Shell.Commands;
 
 public static class BuiltinCommands
@@ -40,6 +42,7 @@ public static class BuiltinCommands
         registry.Register(new StatCommand());
 
         registry.Register(new SudoCommand(registry));
+        registry.Register(new SandboxCommand(registry));
 
         return registry;
     }
