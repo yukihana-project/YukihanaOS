@@ -24,6 +24,8 @@ public sealed record SecurityContext
     public required CapabilitySet Capabilities { get; init; }
     public required CapabilitySet SavedCapabilities { get; init; }
 
+    public Sandbox? Sandbox { get; init; }
+
     public static SecurityContext Root { get; } = new()
     {
         RealUser = UserId.Root,
@@ -47,9 +49,18 @@ public sealed record SecurityContext
             // TODO: Update capabilities
         };
 
+    public SecurityContext WithSandbox(Sandbox sandbox)
+    {
+        // We need to also clear manage users and mount permissions
+        var clampedCapabilities = Capabilities.Intersect(sandbox.Ceiling);
+        var safeSet = clampedCapabilities.Remove(Capability.ManageUsers).Remove(Capability.MountFilesystem);
+
+        return this with { Sandbox = sandbox, Capabilities = safeSet, SavedCapabilities = safeSet };
+    }
+
     public SecurityContext Elevate()
     {
-        if (IsRoot)
+        if (IsRoot || Sandbox is not null)
         {
             return this;
         }

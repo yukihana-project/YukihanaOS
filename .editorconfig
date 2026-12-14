@@ -183,6 +183,10 @@ dotnet_diagnostic.CS8602.severity = warning
 dotnet_diagnostic.CS8603.severity = warning
 dotnet_diagnostic.CS8618.severity = warning
 
+[*.cs]
+# Ignore warnings for unnamed enum values in switch expressions
+dotnet_diagnostic.CS8524.severity = none
+
 # License header
 file_header_template = Yukihana OS 2026 Yukihana OS Contributors\nLicensed under the Apache License, Version 2.0. See LICENSE for details.
 

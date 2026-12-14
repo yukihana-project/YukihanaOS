@@ -34,7 +34,7 @@ public sealed class UserdelCommand : IShellCommand
             return new ShellCommandResult.Error("userdel: cannot delete root");
         }
 
-        if (target.Id == Kernel.SecurityManager.Current.EffectiveUser)
+        if (AccountAccessService.IsCurrentUser(target.Id))
         {
             return new ShellCommandResult.Error("userdel: cannot delete the current user");
         }

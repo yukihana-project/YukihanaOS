@@ -26,14 +26,25 @@ public sealed class ChmodCommand : IShellCommand
         string target = context.Arguments[1];
         string path = context.Session.ResolvePath(target);
 
+        if (!FsAccessService.IsConfined(path))
+        {
+            return new ShellCommandResult.PermissionDenied($"chmod: {target}: permission denied");
+        }
+
+        if (Kernel.SecurityManager.Current.Sandbox is { } sandbox)
+        {
+            if (!sandbox.Ceiling.Intersects(Capability.ChangeMode))
+            {
+                return new ShellCommandResult.PermissionDenied($"chmod: {target}: permission denied");
+            }
+        }
+
         if (!VfsManager.TryStat(path, out VfsStat stat))
         {
             return new ShellCommandResult.Error($"chmod: {target}: no such file or directory");
         }
 
-        bool isOwner = stat.Uid == Kernel.SecurityManager.Current.EffectiveUser.Value;
-
-        if (!isOwner && !PermissionManager.CanChmod())
+        if (!FsAccessService.CanChangeMode(stat))
         {
             return new ShellCommandResult.PermissionDenied($"chmod: {target}: permission denied");
         }
@@ -61,7 +72,7 @@ public sealed class ChmodCommand : IShellCommand
             !VfsManager.TryStat(path, out VfsStat after) ||
             (after.Mode & VfsMode.PermissionMask) != (stat.Mode & VfsMode.PermissionMask))
         {
-            return new ShellCommandResult.Error($"chmod: {target}: filesystem did not apply the mode ({FsPermissions.FilesystemOf(path)})");
+            return new ShellCommandResult.Error($"chmod: {target}: filesystem did not apply the mode ({FsAccessService.FilesystemOf(path)})");
         }
 
         return ShellCommandResult.Ok;

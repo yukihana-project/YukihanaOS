@@ -26,12 +26,12 @@ public sealed class CdCommand : IShellCommand
             return new ShellCommandResult.Error($"cd: {target}: no such directory");
         }
 
-        if (!FsPermissions.Allows(path, FsAccessMode.Execute))
+        if (!FsAccessService.Allows(path, FsAccessMode.Execute))
         {
             return new ShellCommandResult.PermissionDenied($"cd: {target}: permission denied");
         }
 
-        context.Session.CurrentDirectory = path;
+        context.Session.CurrentDirectory = context.Session.ResolveVirtual(target);
         return ShellCommandResult.Ok;
     }
 }

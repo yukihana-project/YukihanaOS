@@ -21,7 +21,7 @@ public sealed class LsCommand : IShellCommand
         string target = context.Arguments.Count > 0 ? context.Arguments[0] : ".";
         string path = context.Session.ResolvePath(target);
 
-        if (!FsPermissions.Allows(path, FsAccessMode.Read))
+        if (!FsAccessService.Allows(path, FsAccessMode.Read))
         {
             return new ShellCommandResult.PermissionDenied($"ls: {target}: permission denied");
         }

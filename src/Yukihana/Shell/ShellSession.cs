@@ -26,7 +26,8 @@ public sealed class ShellSession
 
     public static string Child(string directory, string name) => $"{directory.TrimEnd('/')}/{name}";
 
-    public string ResolvePath(string path)
+    // Resolves a path to its canonical form, removing any "." or ".." components.
+    public string ResolveVirtual(string path)
     {
         string full = path.StartsWith('/') ? path : $"{CurrentDirectory}/{path}";
         List<string> parts = [];
@@ -47,5 +48,25 @@ public sealed class ShellSession
         }
 
         return "/" + string.Join('/', parts);
+    }
+
+    // Resolves a path to its canonical form, taking into account the current sandbox (if any).
+    public string ResolvePath(string path)
+    {
+        string resolved = ResolveVirtual(path);
+
+        var context = Kernel.SecurityManager.Current;
+
+        if (context.Sandbox is not { } sandbox)
+        {
+            return resolved;
+        }
+
+        if (resolved == "/")
+        {
+            return sandbox.Root;
+        }
+
+        return sandbox.Root.TrimEnd('/') + resolved;
     }
 }

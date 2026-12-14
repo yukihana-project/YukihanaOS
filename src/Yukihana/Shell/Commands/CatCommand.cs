@@ -37,7 +37,7 @@ public sealed class CatCommand : IShellCommand
                 return new ShellCommandResult.Error($"cat: {arg}: no such file");
             }
 
-            if (!FsPermissions.Allows(path, FsAccessMode.Read))
+            if (!FsAccessService.Allows(path, FsAccessMode.Read))
             {
                 return new ShellCommandResult.PermissionDenied($"cat: {arg}: permission denied");
             }

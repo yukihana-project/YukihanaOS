@@ -33,7 +33,7 @@ public sealed class TouchCommand : IShellCommand
             return ShellCommandResult.Ok;
         }
 
-        if (!FsPermissions.Allows(ShellSession.Parent(path), FsAccessMode.Write))
+        if (!FsAccessService.Allows(ShellSession.Parent(path), FsAccessMode.Write))
         {
             return new ShellCommandResult.PermissionDenied($"touch: {target}: permission denied");
         }
@@ -43,7 +43,7 @@ public sealed class TouchCommand : IShellCommand
             return new ShellCommandResult.Error($"touch: {target}: cannot create file");
         }
 
-        FsPermissions.AssignCallerOwner(path, isDirectory: false);
+        FsAccessService.AssignCallerOwner(path, isDirectory: false);
         return ShellCommandResult.Ok;
     }
 }
