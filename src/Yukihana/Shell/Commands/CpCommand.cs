@@ -37,7 +37,7 @@ public sealed class CpCommand : IShellCommand
             return new ShellCommandResult.Error($"cp: {context.Arguments[0]}: is a directory, copying directories is not supported");
         }
 
-        if (!FsPermissions.Allows(source, FsAccessMode.Read))
+        if (!FsAccessService.Allows(source, FsAccessMode.Read))
         {
             return new ShellCommandResult.PermissionDenied($"cp: {context.Arguments[0]}: permission denied");
         }
@@ -52,7 +52,7 @@ public sealed class CpCommand : IShellCommand
         bool exists = VfsManager.TryStat(target, out VfsStat existing);
         string writable = exists ? target : ShellSession.Parent(target);
 
-        if (!FsPermissions.Allows(writable, FsAccessMode.Write))
+        if (!FsAccessService.Allows(writable, FsAccessMode.Write))
         {
             return new ShellCommandResult.PermissionDenied($"cp: {context.Arguments[1]}: permission denied");
         }
@@ -71,11 +71,11 @@ public sealed class CpCommand : IShellCommand
 
         if (exists)
         {
-            FsPermissions.AssignOwner(target, isDirectory: false, existing.Uid, existing.Gid);
+            FsAccessService.AssignOwner(target, isDirectory: false, existing.Uid, existing.Gid);
         }
         else
         {
-            FsPermissions.AssignCallerOwner(target, isDirectory: false);
+            FsAccessService.AssignCallerOwner(target, isDirectory: false);
         }
 
         return ShellCommandResult.Ok;

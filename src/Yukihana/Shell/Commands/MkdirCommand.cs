@@ -32,7 +32,7 @@ public sealed class MkdirCommand : IShellCommand
             return new ShellCommandResult.Error($"mkdir: {target}: already exists");
         }
 
-        if (!FsPermissions.Allows(ShellSession.Parent(path), FsAccessMode.Write))
+        if (!FsAccessService.Allows(ShellSession.Parent(path), FsAccessMode.Write))
         {
             return new ShellCommandResult.PermissionDenied($"mkdir: {target}: permission denied");
         }
@@ -42,7 +42,7 @@ public sealed class MkdirCommand : IShellCommand
             return new ShellCommandResult.Error($"mkdir: {target}: cannot create directory (missing parent or read-only)");
         }
 
-        FsPermissions.AssignCallerOwner(path, isDirectory: true);
+        FsAccessService.AssignCallerOwner(path, isDirectory: true);
         return ShellCommandResult.Ok;
     }
 }

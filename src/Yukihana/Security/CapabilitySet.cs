@@ -17,6 +17,9 @@ public readonly record struct CapabilitySet(Capability Value)
     public bool Intersects(Capability capabilities)
         => (Value & capabilities) != 0;
 
+    public CapabilitySet Intersect(CapabilitySet other)
+        => new CapabilitySet(Value & other.Value);
+
     public bool ContainsAll(Capability capabilities)
         => (Value & capabilities) == capabilities;
 

@@ -23,6 +23,11 @@ public sealed class MvCommand : IShellCommand
             return new ShellCommandResult.Error($"usage: {Usage}");
         }
 
+        if (context.Session.ResolveVirtual(context.Arguments[0]) == "/")
+        {
+            return new ShellCommandResult.PermissionDenied($"mv: {context.Arguments[0]}: permission denied");
+        }
+
         string source = context.Session.ResolvePath(context.Arguments[0]);
         string target = context.Session.ResolvePath(context.Arguments[1]);
 
@@ -43,8 +48,8 @@ public sealed class MvCommand : IShellCommand
         }
 
         // Moving removes the entry from one directory and adds it to another
-        if (!FsPermissions.Allows(ShellSession.Parent(source), FsAccessMode.Write) ||
-            !FsPermissions.Allows(ShellSession.Parent(target), FsAccessMode.Write))
+        if (!FsAccessService.Allows(ShellSession.Parent(source), FsAccessMode.Write) ||
+            !FsAccessService.Allows(ShellSession.Parent(target), FsAccessMode.Write))
         {
             return new ShellCommandResult.PermissionDenied($"mv: '{context.Arguments[0]}' to '{context.Arguments[1]}': permission denied");
         }

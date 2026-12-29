@@ -23,23 +23,25 @@ public sealed class PasswdCommand : IShellCommand
             return new ShellCommandResult.Error($"usage: {Usage}");
         }
 
-        SecurityContext security = Kernel.SecurityManager.Current;
-        UserId self = security.EffectiveUser;
-
         User? target = context.Arguments.Count == 0
-            ? UserManager.GetUser(self)
+            ? UserManager.GetUser(Kernel.SecurityManager.Current.EffectiveUser)
             : UserManager.GetUser(context.Arguments[0]);
+
+        var currentContext = Kernel.SecurityManager.Current;
+
+        if (currentContext.Sandbox is { } sandbox)
+        {
+            return new ShellCommandResult.PermissionDenied("passwd: permission denied");
+        }
 
         if (target is null)
         {
             return new ShellCommandResult.Error("passwd: unknown user");
         }
 
-        bool canManage = security.HasCapability(Capability.ManageUsers);
-
-        if (!canManage)
+        if (!AccountAccessService.CanManageUsers())
         {
-            if (target.Id != self)
+            if (!AccountAccessService.IsCurrentUser(target.Id))
             {
                 return new ShellCommandResult.PermissionDenied($"passwd: {target.Name}: permission denied");
             }
