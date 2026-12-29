@@ -53,7 +53,7 @@ public sealed record SecurityContext
     {
         // We need to also clear manage users and mount permissions
         var clampedCapabilities = Capabilities.Intersect(sandbox.Ceiling);
-        var safeSet = clampedCapabilities.Remove(Capability.ManageUsers).Remove(Capability.MountFilesystem);
+        var safeSet = clampedCapabilities.Remove(Capability.ManageUsers).Remove(Capability.MountFilesystem).Remove(Capability.Shutdown);
 
         return this with { Sandbox = sandbox, Capabilities = safeSet, SavedCapabilities = safeSet };
     }

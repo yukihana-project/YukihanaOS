@@ -157,7 +157,8 @@ public static class FsAccessService
             return false;
         }
 
-        return root == "/" || target == root || target.StartsWith(root + "/", StringComparison.Ordinal);
+        string normilizedRoot = root.TrimEnd('/');
+        return normilizedRoot.Length == 0 || target == normilizedRoot || target.StartsWith(normilizedRoot + "/", StringComparison.Ordinal);
     }
 
     // Replaces every symlink in the path with its target, the same way VfsManager resolves it.

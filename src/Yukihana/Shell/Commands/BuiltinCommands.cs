@@ -43,6 +43,7 @@ public static class BuiltinCommands
 
         registry.Register(new SudoCommand(registry));
         registry.Register(new SandboxCommand(registry));
+        registry.Register(new SecdumpCommand());
 
         return registry;
     }

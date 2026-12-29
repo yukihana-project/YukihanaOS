@@ -27,6 +27,11 @@ public sealed class TouchCommand : IShellCommand
         string target = context.Arguments[0];
         string path = context.Session.ResolvePath(target);
 
+        if (!FsAccessService.IsConfined(path))
+        {
+            return new ShellCommandResult.PermissionDenied($"touch: {target}: permission denied");
+        }
+
         // shortcut: an existing file is left alone, timestamps are not updated
         if (VfsManager.TryStat(path, out VfsStat _))
         {
